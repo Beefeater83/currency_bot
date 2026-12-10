@@ -217,6 +217,164 @@
                 font-size: 11px;
             }
         }
+
+
+        /* Появление заголовка */
+        .exchange-title {
+            animation: fade-up 700ms ease-out both;
+        }
+
+        /* Появление подзаголовка */
+        .exchange-subtitle {
+            animation: fade-up 700ms ease-out 180ms both;
+        }
+
+        /* Появление поля даты */
+        .exchange-date {
+            animation: fade-up 700ms ease-out 380ms both;
+        }
+
+        /* Последовательное появление карточек */
+        .exchange-card {
+            opacity: 0;
+            animation: card-appear 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        .exchange-card:nth-child(1) {
+            animation-delay: 600ms;
+        }
+
+        .exchange-card:nth-child(2) {
+            animation-delay: 800ms;
+        }
+
+        /* Небольшая реакция поля даты при выборе */
+        .exchange-date input {
+            transition:
+                border-color 250ms ease,
+                box-shadow 250ms ease,
+                transform 200ms ease;
+        }
+
+        .exchange-date input:active {
+            transform: scale(0.985);
+        }
+
+        .exchange-date input.is-changed {
+            animation: date-glow 700ms ease-out;
+        }
+
+        /* Появление статуса загрузки и даты курса */
+        #exchange-status {
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(8px);
+            transition:
+                opacity 450ms ease,
+                transform 450ms ease,
+                visibility 450ms ease;
+        }
+
+        #exchange-status.is-visible {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        .exchange-card::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            border: 1px solid transparent;
+            border-radius: inherit;
+            pointer-events: none;
+        }
+
+        .exchange-card.is-updating::after {
+            animation: card-glow 900ms ease-out;
+        }
+
+        /* Плавное появление */
+        @keyframes fade-up {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Появление карточек */
+        @keyframes card-appear {
+            from {
+                opacity: 0;
+                transform: translateY(28px) scale(0.97);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Золотистая подсветка даты */
+        @keyframes date-glow {
+            0% {
+                border-color: #43536B;
+                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+            }
+
+            45% {
+                border-color: #D6B77E;
+                box-shadow:
+                    0 0 0 3px rgba(214, 183, 126, 0.12),
+                    0 6px 22px rgba(214, 183, 126, 0.20);
+            }
+
+            100% {
+                border-color: #43536B;
+                box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+            }
+        }
+
+        @keyframes card-glow {
+            0% {
+                border-color: transparent;
+                box-shadow: none;
+            }
+
+            45% {
+                border-color: #B99B6B;
+                box-shadow:
+                    0 0 0 3px rgba(214, 183, 126, 0.12),
+                    0 0 22px rgba(214, 183, 126, 0.20);
+            }
+
+            100% {
+                border-color: transparent;
+                box-shadow: none;
+            }
+        }
+
+        /* Уважение системной настройки уменьшения анимации */
+        @media (prefers-reduced-motion: reduce) {
+            .exchange-title,
+            .exchange-subtitle,
+            .exchange-date,
+            .exchange-card,
+            .exchange-date input.is-changed,
+            .exchange-card.is-updating {
+                animation: none !important;
+                opacity: 1 !important;
+                transform: none !important;
+            }
+
+            #exchange-status {
+                transition: none !important;
+            }
+        }
     </style>
 {% endblock %}
 
@@ -258,6 +416,7 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
     <script>
+
         const tg = window.Telegram?.WebApp;
 
         if (tg) {
@@ -270,7 +429,6 @@
         const eurRate = document.getElementById('eur-rate');
         const status = document.getElementById('exchange-status');
 
-        // Сегодняшняя дата по Киеву.
         const today = new Intl.DateTimeFormat('en-CA', {
             timeZone: 'Europe/Kyiv',
             year: 'numeric',
@@ -280,6 +438,48 @@
 
         dateInput.value = today;
 
+        // Плавное появление статуса
+        function showStatus(message) {
+            status.classList.remove('is-visible');
+            status.textContent = message;
+
+            requestAnimationFrame(() => {
+                status.classList.add('is-visible');
+            });
+        }
+
+        // Анимация курса от нуля до значения
+        function animateRate(element, target) {
+            const duration = 3000;
+            const start = performance.now();
+
+            element.textContent = '0.00 ₴';
+
+            function update(now) {
+                const progress = Math.min((now - start) / duration, 1);
+                const eased = 1 - Math.pow(1 - progress, 3);
+
+                const value = target * eased;
+
+                element.textContent = `${value.toFixed(2)} ₴`;
+
+                if (progress < 1) {
+                    requestAnimationFrame(update);
+                }
+            }
+
+            requestAnimationFrame(update);
+        }
+
+        function highlightCards() {
+            document.querySelectorAll('.exchange-card').forEach(card => {
+                card.classList.remove('is-updating');
+
+                void card.offsetWidth;
+
+                card.classList.add('is-updating');
+            });
+        }
 
         async function loadRates() {
             const date = dateInput.value.replaceAll('-', '');
@@ -290,12 +490,11 @@
 
             usdRate.textContent = '— ₴';
             eurRate.textContent = '— ₴';
-            status.textContent = 'Загрузка курсов...';
+
+            showStatus('Загрузка курсов...');
 
             try {
-                const response = await fetch(
-                    `/api/exchange-rates?date=${date}`
-                );
+                const response = await fetch(`/api/exchange-rates?date=${date}`);
 
                 if (!response.ok) {
                     throw new Error(`Ошибка сервера: ${response.status}`);
@@ -307,25 +506,35 @@
                 const eur = data.find(item => item.cc === 'EUR');
 
                 if (!usd || !eur) {
-                    status.textContent = 'Курсы на выбранную дату не найдены.';
+                    showStatus('Курсы на выбранную дату не найдены.');
                     return;
                 }
 
-                usdRate.textContent = `${Number(usd.rate).toFixed(2)} ₴`;
-                eurRate.textContent = `${Number(eur.rate).toFixed(2)} ₴`;
+                highlightCards();
 
-                status.textContent = `Дата курса: ${usd.exchangedate}`;
+                animateRate(usdRate, Number(usd.rate));
+                animateRate(eurRate, Number(eur.rate));
+
+                showStatus(`Дата курса: ${usd.exchangedate}`);
 
             } catch (error) {
                 console.error(error);
-                status.textContent = 'Не удалось загрузить курсы валют.';
+
+                showStatus('Не удалось загрузить курсы валют.');
             }
         }
 
+        dateInput.addEventListener('change', () => {
+            dateInput.classList.remove('is-changed');
 
-        dateInput.addEventListener('change', loadRates);
+            void dateInput.offsetWidth;
 
-        // Загружаем курсы при открытии приложения.
+            dateInput.classList.add('is-changed');
+
+            loadRates();
+        });
+
         loadRates();
+
     </script>
 {% endblock %}
