@@ -1,0 +1,702 @@
+
+{% extends 'base.html.twig' %}
+
+{% block title %}История курсов НБУ{% endblock %}
+
+{% block stylesheets %}
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0 !important;
+            padding: 0 !important;
+            min-height: 100% !important;
+            background: #182334 !important;
+            background-image: linear-gradient(
+                145deg,
+                #111B2A 0%,
+                #1B293C 55%,
+                #172335 100%
+            ) !important;
+            color: #E7ECF4 !important;
+            font-family: Arial, sans-serif !important;
+        }
+
+        body {
+            min-height: 100vh !important;
+        }
+
+        .history-container {
+            width: 100%;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        .history-title {
+            margin: 0 0 40px;
+            font-size: 38px;
+            font-weight: 700;
+            text-align: center;
+            line-height: 1.15;
+            color: #E7ECF4 !important;
+            letter-spacing: -0.8px;
+            animation: fade-up 700ms ease-out both;
+        }
+
+        /* Фильтры */
+
+        .history-filters {
+            display: grid;
+            grid-template-columns: 1.1fr 1fr 0.9fr;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+
+        .history-filter label {
+            display: block;
+            margin-bottom: 9px;
+            font-size: 22px;
+            font-weight: 600;
+            color: #9BAAC0 !important;
+            text-align: center;
+        }
+
+        .history-filter select {
+            width: 100%;
+            height: 56px;
+            padding: 0 5px;
+            border: 1px solid #59677D !important;
+            border-radius: 12px !important;
+            background: linear-gradient(
+                145deg,
+                #304158,
+                #223248
+            ) !important;
+            color: #E7ECF4 !important;
+            font-family: Arial, sans-serif !important;
+            font-size: 23px !important;
+            font-weight: 600;
+            text-align: center;
+            color-scheme: dark;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .history-filter select:focus {
+            border-color: #D6B77E !important;
+            box-shadow: 0 0 0 3px rgba(214,183,126,0.12);
+        }
+
+        .history-submit {
+            width: 100%;
+            height: 58px;
+            margin-bottom: 30px;
+            margin-top: 20px;
+            border: 1px solid #D6B77E;
+            border-radius: 13px;
+            background: linear-gradient(
+                145deg,
+                #E1C797,
+                #B99B6B
+            );
+            color: #182334;
+            font-size: 26px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow:
+                0 5px 16px rgba(0,0,0,0.2),
+                inset 0 1px 0 rgba(255,255,255,0.3);
+            transition: transform 200ms ease, opacity 200ms ease;
+        }
+
+        .history-submit:active {
+            transform: scale(0.985);
+        }
+
+        .history-submit:disabled {
+            opacity: 0.55;
+            cursor: wait;
+        }
+
+        /* Таблица */
+
+        .history-table-wrapper {
+            overflow: hidden;
+            border: 1px solid #40516A;
+            border-radius: 16px;
+            background: #26364B;
+            box-shadow: 0 10px 26px rgba(0,0,0,0.22);
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        .history-table th {
+            padding: 15px 3px;
+            background: #202F43;
+            color: #9BAAC0;
+            font-size: 18px;
+            font-weight: 600;
+            text-align: center;
+            white-space: nowrap;
+        }
+
+        .history-table td {
+            padding: 15px 3px;
+            border-top: 1px solid #40516A;
+            color: #E7ECF4;
+            font-size: 19px;
+            font-weight: 500;
+            text-align: center;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .history-table th:nth-child(1),
+        .history-table td:nth-child(1) {
+            width: 27%;
+        }
+
+        .history-table th:nth-child(2),
+        .history-table td:nth-child(2) {
+            width: 25%;
+        }
+
+        .history-table th:nth-child(3),
+        .history-table td:nth-child(3) {
+            width: 27%;
+        }
+
+        .history-table th:nth-child(4),
+        .history-table td:nth-child(4) {
+            width: 21%;
+        }
+
+        .history-change.positive {
+            color: #60A5FA !important;
+        }
+
+        .history-change.negative {
+            color: #F87171 !important;
+        }
+
+        .history-change.neutral {
+            color: #9BAAC0 !important;
+        }
+
+        /* Статус */
+
+        #history-status {
+            min-height: 25px;
+            margin: 0 0 14px;
+            color: #9BAAC0 !important;
+            font-size: 19px;
+            text-align: center;
+            opacity: 0;
+            transition: opacity 250ms ease;
+        }
+
+        #history-status.is-visible {
+            opacity: 1;
+        }
+
+        .history-empty {
+            padding: 30px 10px !important;
+            color: #9BAAC0 !important;
+            text-align: center !important;
+            white-space: normal !important;
+        }
+
+        @keyframes fade-up {
+            from {
+                opacity: 0;
+                transform: translateY(18px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Компактные телефоны: iPhone 12 mini */
+        @media (max-width: 360px) {
+            .history-container {
+                padding: 28px 12px;
+            }
+
+            .history-title {
+                font-size: 28px;
+                margin-bottom: 30px;
+            }
+
+            .history-filters {
+                grid-template-columns: 0.85fr 1.25fr 0.9fr;
+                gap: 6px;
+            }
+
+            .history-filter label {
+                font-size: 17px;
+                margin-bottom: 7px;
+            }
+
+            .history-filter select {
+                height: 46px;
+                padding: 0 2px;
+                font-size: 18px !important;
+                border-radius: 10px !important;
+            }
+
+            .history-submit {
+                height: 50px;
+                font-size: 23px;
+            }
+
+            .history-table th {
+                padding: 11px 1px;
+                font-size: 14px;
+            }
+
+            .history-table td {
+                padding: 12px 1px;
+                font-size: 14px;
+            }
+        }
+
+        /* Обычные телефоны: iPhone 15 Pro */
+        @media (min-width: 361px) and (max-width: 430px) {
+            .history-container {
+                padding: 32px 16px;
+            }
+
+            .history-title {
+                font-size: 34px;
+                margin-bottom: 36px;
+            }
+
+            .history-filter label {
+                font-size: 20px;
+            }
+
+            .history-filter select {
+                height: 54px;
+                font-size: 22px !important;
+            }
+
+            .history-submit {
+                height: 56px;
+                font-size: 25px;
+            }
+
+            .history-table th {
+                padding: 14px 3px;
+                font-size: 17px;
+            }
+
+            .history-table td {
+                padding: 14px 3px;
+                font-size: 18px;
+            }
+        }
+
+        /* Большие телефоны и планшеты */
+        @media (min-width: 431px) {
+            .history-container {
+                padding: 45px 24px;
+            }
+
+            .history-title {
+                font-size: 38px;
+            }
+
+            .history-filters {
+                gap: 14px;
+            }
+
+            .history-filter label {
+                font-size: 22px;
+            }
+
+            .history-filter select {
+                height: 58px;
+                font-size: 24px !important;
+            }
+
+            .history-submit {
+                height: 60px;
+                font-size: 26px;
+            }
+
+            .history-table th {
+                padding: 16px 6px;
+                font-size: 19px;
+            }
+
+            .history-table td {
+                padding: 16px 6px;
+                font-size: 20px;
+            }
+        }
+
+        /* Широкие экраны */
+        @media (min-width: 700px) {
+            .history-container {
+                padding-top: 50px;
+            }
+
+            .history-title {
+                font-size: 42px;
+            }
+
+            .history-table th,
+            .history-table td {
+                padding: 17px 10px;
+            }
+        }
+
+        /* Планшеты и широкие экраны */
+        @media (min-width: 700px) {
+            .history-container {
+                padding-top: 50px;
+            }
+
+            .history-filters {
+                gap: 18px;
+            }
+
+            .history-filter select {
+                height: 58px;
+            }
+
+            .history-table th,
+            .history-table td {
+                padding: 17px 10px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .history-title {
+                animation: none;
+            }
+
+            .history-submit {
+                transition: none;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block body %}
+
+    <main class="history-container">
+
+        {% include 'app/_navigation.html.twig' with {
+            active: 'history'
+        } %}
+
+        <h1 class="history-title">
+            Динамика курсов НБУ
+        </h1>
+
+        <div class="history-filters">
+
+            <div class="history-filter">
+                <label for="history-currency">Валюта</label>
+
+                <select id="history-currency">
+                    <option value="USD">USD</option>
+                    <option value="EUR">EUR</option>
+                </select>
+            </div>
+
+            <div class="history-filter">
+                <label for="history-month">Месяц</label>
+
+                <select id="history-month">
+                    {% set months = [
+                        'Январь',
+                        'Февраль',
+                        'Март',
+                        'Апрель',
+                        'Май',
+                        'Июнь',
+                        'Июль',
+                        'Август',
+                        'Сентябрь',
+                        'Октябрь',
+                        'Ноябрь',
+                        'Декабрь'
+                    ] %}
+
+                    {% for month in months %}
+                        <option
+                            value="{{ loop.index }}"
+                            {{ loop.index == currentMonth ? 'selected' : '' }}
+                        >
+                            {{ month }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="history-filter">
+                <label for="history-year">Год</label>
+
+                <select id="history-year">
+                    {% for year in range(1996, currentYear)|reverse %}
+                        <option
+                            value="{{ year }}"
+                            {{ year == currentYear ? 'selected' : '' }}
+                        >
+                            {{ year }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+        </div>
+
+        <button
+            type="button"
+            class="history-submit"
+            id="history-submit"
+        >
+            ОК
+        </button>
+
+        <div id="history-status"></div>
+
+        <div class="history-table-wrapper">
+            <table class="history-table">
+
+                <thead>
+                <tr>
+                    <th>Дата</th>
+                    <th>Курс</th>
+                    <th>Прирост</th>
+                    <th>%</th>
+                </tr>
+                </thead>
+
+                <tbody id="history-body">
+                <tr>
+                    <td colspan="4" class="history-empty">
+                        Загрузка...
+                    </td>
+                </tr>
+                </tbody>
+
+            </table>
+        </div>
+
+    </main>
+
+{% endblock %}
+
+{% block javascripts %}
+    {{ parent() }}
+
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+    <script>
+        const tg = window.Telegram?.WebApp;
+
+        if (tg) {
+            tg.ready();
+            tg.expand();
+        }
+
+        const currencyInput =
+            document.getElementById('history-currency');
+
+        const monthInput =
+            document.getElementById('history-month');
+
+        const yearInput =
+            document.getElementById('history-year');
+
+        const submitButton =
+            document.getElementById('history-submit');
+
+        const historyBody =
+            document.getElementById('history-body');
+
+        const status =
+            document.getElementById('history-status');
+
+        function showStatus(message) {
+            status.textContent = message;
+            status.classList.add('is-visible');
+        }
+
+        function formatNumber(value) {
+            return Number(value).toFixed(4);
+        }
+
+        function formatChange(value) {
+            if (value === null) {
+                return '—';
+            }
+
+            if (value > 0) {
+                return '+' + formatNumber(value);
+            }
+
+            if (value < 0) {
+                return '−' + formatNumber(Math.abs(value));
+            }
+
+            return '0.0000';
+        }
+
+        function formatPercent(value) {
+            if (value === null) {
+                return '—';
+            }
+
+            if (value > 0) {
+                return '+' + Number(value).toFixed(3) + '%';
+            }
+
+            if (value < 0) {
+                return '−' +
+                    Math.abs(Number(value)).toFixed(3) + '%';
+            }
+
+            return '0.000%';
+        }
+
+        function getChangeClass(value) {
+            if (value === null || value === 0) {
+                return 'neutral';
+            }
+
+            return value > 0 ? 'positive' : 'negative';
+        }
+
+        function renderHistory(items) {
+            historyBody.replaceChildren();
+
+            if (!items.length) {
+                const row = document.createElement('tr');
+                const cell = document.createElement('td');
+
+                cell.colSpan = 4;
+                cell.className = 'history-empty';
+                cell.textContent = 'За выбранный период данных нет.';
+
+                row.appendChild(cell);
+                historyBody.appendChild(row);
+
+                return;
+            }
+
+            items.forEach(item => {
+                const row = document.createElement('tr');
+
+                const dateCell = document.createElement('td');
+                dateCell.textContent = item.date;
+
+                const rateCell = document.createElement('td');
+                rateCell.textContent = formatNumber(item.rate);
+
+                const changeCell = document.createElement('td');
+                changeCell.className =
+                    'history-change ' +
+                    getChangeClass(item.change);
+
+                changeCell.textContent =
+                    formatChange(item.change);
+
+                const percentCell = document.createElement('td');
+                percentCell.className =
+                    'history-change ' +
+                    getChangeClass(item.percent);
+
+                percentCell.textContent =
+                    formatPercent(item.percent);
+
+                row.append(
+                    dateCell,
+                    rateCell,
+                    changeCell,
+                    percentCell
+                );
+
+                historyBody.appendChild(row);
+            });
+        }
+
+        async function loadHistory() {
+            const currency = currencyInput.value;
+            const month = monthInput.value;
+            const year = yearInput.value;
+
+            submitButton.disabled = true;
+            submitButton.textContent = 'Загрузка...';
+
+            historyBody.innerHTML = `
+                <tr>
+                    <td colspan="4" class="history-empty">
+                        Получение данных...
+                    </td>
+                </tr>
+            `;
+
+            showStatus('Загружаем историю курсов...');
+
+            try {
+                const params = new URLSearchParams({
+                    currency,
+                    month,
+                    year
+                });
+
+                const response = await fetch(
+                    `/api/exchange-history?${params}`
+                );
+
+                if (!response.ok) {
+                    throw new Error(
+                        `Ошибка сервера: ${response.status}`
+                    );
+                }
+
+                const data = await response.json();
+
+                renderHistory(data);
+
+                showStatus(
+                    `${currency} · ${monthInput.options[monthInput.selectedIndex].text} ${year}`
+                );
+
+            } catch (error) {
+                console.error(error);
+
+                historyBody.innerHTML = `
+                    <tr>
+                        <td colspan="4" class="history-empty">
+                            Не удалось загрузить историю курсов.
+                        </td>
+                    </tr>
+                `;
+
+                showStatus('Ошибка загрузки данных.');
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = 'ОК';
+            }
+        }
+
+        submitButton.addEventListener('click', loadHistory);
+
+        loadHistory();
+    </script>
+{% endblock %}
