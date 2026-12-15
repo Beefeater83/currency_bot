@@ -1,0 +1,57 @@
+<style>
+    .app-navigation {
+        display: flex;
+        gap: 10px;
+        margin-bottom: clamp(32px, 6vw, 52px);
+        padding: 5px;
+        border: 1px solid #40516A;
+        border-radius: 16px;
+        background: #202F43;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+
+    .app-navigation a {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 52px;
+        padding: 10px;
+        border-radius: 11px;
+
+        color: #9BAAC0;
+        font-size: 33px;
+        font-weight: 600;
+        text-decoration: none;
+
+        transition: all 250ms ease;
+    }
+
+    .app-navigation a.active {
+        color: #E7ECF4;
+        background: linear-gradient(145deg, #40536D, #304158);
+        box-shadow:
+            0 3px 10px rgba(0,0,0,0.2),
+            inset 0 1px 0 rgba(255,255,255,0.1);
+    }
+
+    .app-navigation a:active {
+        transform: scale(0.97);
+    }
+</style>
+
+<nav class="app-navigation">
+    <a
+        href="{{ path('app_mini') }}"
+        class="{{ active == 'rates' ? 'active' : '' }}"
+    >
+        Курсы
+    </a>
+
+    <a
+        href="{{ path('app_history') }}"
+        class="{{ active == 'history' ? 'active' : '' }}"
+    >
+        Динамика
+    </a>
+</nav>

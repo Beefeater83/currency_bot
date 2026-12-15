@@ -26,7 +26,7 @@ class TelegramBotService
                 'reply_markup' => [
                     'inline_keyboard' => [[
                         [
-                            'text' => '💱 Курсы валют',
+                            'text' => '💱 Открыть приложение',
                             'web_app' => [
                                 'url' => 'https://bot1.diakonov-it.com.ua/app'
                             ]
